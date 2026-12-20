@@ -47,7 +47,13 @@ class NotificationsScreen extends ConsumerWidget {
       isAdmin: auth.isAdmin,
       isInfluencer: auth.isInfluencer,
     );
-    if (destination != null) context.push(destination);
+    if (destination == null) return;
+    // Tabs are switched to; detail screens are pushed on top.
+    if (isTabRoute(destination)) {
+      context.go(destination);
+    } else {
+      context.push(destination);
+    }
   }
 
   @override

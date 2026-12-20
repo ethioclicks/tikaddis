@@ -75,6 +75,23 @@ class NotificationSettings {
   );
 }
 
+/// Bottom-navigation tabs (StatefulShellRoute branches in core/router.dart).
+/// These must be opened with `go`. Pushing one on top of a full-screen route
+/// builds a second shell with the same navigator keys and crashes with
+/// "A GlobalKey was used multiple times".
+const tabRoutes = {
+  '/dashboard',
+  '/browse',
+  '/my-promotions',
+  '/profile',
+  '/admin',
+  '/admin/channels',
+  '/admin/promotions',
+  '/admin/users',
+};
+
+bool isTabRoute(String location) => tabRoutes.contains(Uri.parse(location).path);
+
 /// Maps server resource types to known routes; never execute a server-supplied URL.
 String? notificationRoute(
   InboxNotification n, {
