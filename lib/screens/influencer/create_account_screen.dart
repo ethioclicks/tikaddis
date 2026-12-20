@@ -1,4 +1,4 @@
-import '../../widgets/app_toast.dart';
+﻿import '../../widgets/app_toast.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,12 +69,19 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
   bool _submitting = false;
   String? _error;
 
-  bool get _isEdit => widget.editing != null;
+  /// The channel being edited, fixed when the screen opens. The router can
+  /// rebuild this route without its `extra` (for example after the app comes
+  /// back from the photo picker and the session refreshes). Reading
+  /// widget.editing on every build would then flip an edit into a create
+  /// and submit a duplicate channel.
+  late final InfluencerAccount? _editing = widget.editing;
+
+  bool get _isEdit => _editing != null;
 
   @override
   void initState() {
     super.initState();
-    final a = widget.editing;
+    final a = _editing;
     if (a != null) {
       _title.text = a.title ?? '';
       _description.text = a.description ?? '';
@@ -264,14 +271,15 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
     setState(() => _submitting = true);
     try {
       final api = ref.read(apiServiceProvider);
-      if (_isEdit) {
+      final editing = _editing;
+      if (editing != null) {
         await api.updateInfluencerAccount(pid, {
-          'id': widget.editing!.id,
-          'accountPublicId': widget.editing!.accountPublicId,
+          'id': editing.id,
+          'accountPublicId': editing.accountPublicId,
           ...body,
         });
         ref.invalidate(myAccountsProvider);
-        ref.invalidate(accountDetailProvider(widget.editing!.accountPublicId!));
+        ref.invalidate(accountDetailProvider(editing.accountPublicId!));
       } else {
         await api.createInfluencerAccount(pid, _category!.id!, body);
         ref.invalidate(myAccountsProvider);
