@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/models.dart';
@@ -240,3 +241,73 @@ final myPromotionsProvider = FutureProvider.autoDispose
       );
       return page.content;
     });
+
+// ---------------- Challenges ----------------
+
+Map<String, dynamic> _asJsonMap(dynamic data, String error) {
+  if (data is Map) return Map<String, dynamic>.from(data);
+  throw Exception(error);
+}
+
+/// First page of open challenges (UPCOMING and ACTIVE, earliest start first).
+final openChallengesProvider = FutureProvider.autoDispose<List<Challenge>>((
+  ref,
+) async {
+  final res = await ref.read(apiServiceProvider).getOpenChallenges();
+  return PageResult.fromJson<Challenge>(res.data, Challenge.fromJson).content;
+});
+
+/// One challenge by public id, including the scoring rule text.
+final challengeProvider = FutureProvider.autoDispose.family<Challenge, String>((
+  ref,
+  challengeId,
+) async {
+  final res = await ref.read(apiServiceProvider).getChallenge(challengeId);
+  return Challenge.fromJson(_asJsonMap(res.data, 'Challenge not found'));
+});
+
+/// The signed-in participant's own submission, or null if none is posted yet.
+final myChallengeSubmissionProvider = FutureProvider.autoDispose
+    .family<ChallengeSubmission?, String>((ref, challengeId) async {
+      final Response res;
+      try {
+        res = await ref
+            .read(apiServiceProvider)
+            .getMyChallengeSubmission(challengeId);
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 404) return null;
+        rethrow;
+      }
+      final data = res.data;
+      if (data is! Map || data.isEmpty) return null;
+      return ChallengeSubmission.fromJson(Map<String, dynamic>.from(data));
+    });
+
+/// Ranking visible to the caller for the challenge's current phase.
+/// Accepts a plain list, a Spring page, or an object with `rows`.
+final challengeRankingProvider = FutureProvider.autoDispose
+    .family<List<RankingRow>, String>((ref, challengeId) async {
+      final res = await ref
+          .read(apiServiceProvider)
+          .getChallengeRanking(challengeId);
+      return rankingRowsFromJson(res.data);
+    });
+
+/// Winner and final ranking of a COMPLETED challenge.
+final challengeResultsProvider = FutureProvider.autoDispose
+    .family<ChallengeResults, String>((ref, challengeId) async {
+      final res = await ref
+          .read(apiServiceProvider)
+          .getChallengeResults(challengeId);
+      return ChallengeResults.fromJson(res.data);
+    });
+
+/// Whether the signed-in user has connected a TikTok account.
+final tikTokStatusProvider = FutureProvider.autoDispose<TikTokStatus>((
+  ref,
+) async {
+  final res = await ref.read(apiServiceProvider).getTikTokStatus();
+  return TikTokStatus.fromJson(
+    _asJsonMap(res.data, 'Could not load TikTok status'),
+  );
+});

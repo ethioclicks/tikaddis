@@ -39,14 +39,20 @@ class NotificationSettings {
     this.promotionAlerts = true,
     this.channelAlerts = true,
     this.accountAlerts = true,
+    this.challengeAlerts = true,
   });
-  final bool liveAlerts, promotionAlerts, channelAlerts, accountAlerts;
+  final bool liveAlerts,
+      promotionAlerts,
+      channelAlerts,
+      accountAlerts,
+      challengeAlerts;
   bool allows(String category) =>
       liveAlerts &&
       switch (category) {
         'PROMOTIONS' => promotionAlerts,
         'CHANNELS' => channelAlerts,
         'ACCOUNT' => accountAlerts,
+        'CHALLENGES' => challengeAlerts,
         _ => false,
       };
   factory NotificationSettings.fromJson(Map<String, dynamic> j) =>
@@ -55,23 +61,28 @@ class NotificationSettings {
         promotionAlerts: j['promotionAlerts'] as bool? ?? true,
         channelAlerts: j['channelAlerts'] as bool? ?? true,
         accountAlerts: j['accountAlerts'] as bool? ?? true,
+        // Older servers omit this field; treat a missing value as enabled.
+        challengeAlerts: j['challengeAlerts'] as bool? ?? true,
       );
   Map<String, dynamic> toJson() => {
     'liveAlerts': liveAlerts,
     'promotionAlerts': promotionAlerts,
     'channelAlerts': channelAlerts,
     'accountAlerts': accountAlerts,
+    'challengeAlerts': challengeAlerts,
   };
   NotificationSettings copyWith({
     bool? liveAlerts,
     bool? promotionAlerts,
     bool? channelAlerts,
     bool? accountAlerts,
+    bool? challengeAlerts,
   }) => NotificationSettings(
     liveAlerts: liveAlerts ?? this.liveAlerts,
     promotionAlerts: promotionAlerts ?? this.promotionAlerts,
     channelAlerts: channelAlerts ?? this.channelAlerts,
     accountAlerts: accountAlerts ?? this.accountAlerts,
+    challengeAlerts: challengeAlerts ?? this.challengeAlerts,
   );
 }
 
@@ -115,6 +126,8 @@ String? notificationRoute(
       '/promotion/${Uri.encodeComponent(id)}?incoming=1',
     'PROMOTION' when id != null => '/promotion/${Uri.encodeComponent(id)}',
     'PROMOTION' => '/sent-promotions',
+    'CHALLENGE' when id != null && id.isNotEmpty =>
+      '/challenge/${Uri.encodeComponent(id)}',
     'PROFILE' => '/profile',
     _ => null,
   };

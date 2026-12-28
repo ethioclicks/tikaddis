@@ -694,3 +694,291 @@ class AdminUserDetail {
         const [],
   );
 }
+
+// ---------------------------------------------------------------------------
+// Influencer challenges. Mirrors the backend challenge DTO records.
+// Ids are publicId strings. Times arrive as ISO-8601 UTC strings and are
+// parsed into UTC DateTime values; show them with Fmt.eatDateTime.
+// ---------------------------------------------------------------------------
+
+DateTime? _utcOrNull(dynamic v) =>
+    v == null ? null : DateTime.tryParse(v.toString())?.toUtc();
+
+int _intOr0(dynamic v) => (v as num?)?.toInt() ?? 0;
+
+/// Mirrors backend ChallengeStatus.
+enum ChallengeStatus {
+  upcoming('UPCOMING', 'Upcoming'),
+  active('ACTIVE', 'Active'),
+  gracePeriod('GRACE_PERIOD', 'Grace period'),
+  completed('COMPLETED', 'Completed'),
+  canceled('CANCELED', 'Canceled');
+
+  const ChallengeStatus(this.wire, this.label);
+  final String wire;
+  final String label;
+
+  static ChallengeStatus? fromWire(String? v) {
+    if (v == null) return null;
+    for (final s in ChallengeStatus.values) {
+      if (s.wire == v) return s;
+    }
+    return null;
+  }
+}
+
+class Challenge {
+  final String publicId;
+  final String? title;
+  final String? description;
+  final String? criteria;
+  final DateTime? startAt;
+  final DateTime? endAt;
+  final double prizeEtb;
+  final ChallengeStatus? status;
+  final String? ownerName;
+  final int participantCount;
+
+  /// True when the signed-in user has joined this challenge.
+  final bool joined;
+
+  /// How submissions are ranked, as text from the backend.
+  final String? scoringRule;
+  final DateTime? graceEndsAt;
+  final String? cancelReason;
+  final String? winnerName;
+
+  const Challenge({
+    required this.publicId,
+    this.title,
+    this.description,
+    this.criteria,
+    this.startAt,
+    this.endAt,
+    this.prizeEtb = 0,
+    this.status,
+    this.ownerName,
+    this.participantCount = 0,
+    this.joined = false,
+    this.scoringRule,
+    this.graceEndsAt,
+    this.cancelReason,
+    this.winnerName,
+  });
+
+  factory Challenge.fromJson(Map<String, dynamic> j) => Challenge(
+    publicId: (j['publicId'] ?? '').toString(),
+    title: j['title'] as String?,
+    description: j['description'] as String?,
+    criteria: j['criteria'] as String?,
+    startAt: _utcOrNull(j['startAt']),
+    endAt: _utcOrNull(j['endAt']),
+    prizeEtb: (j['prizeEtb'] as num?)?.toDouble() ?? 0,
+    status: ChallengeStatus.fromWire(j['status'] as String?),
+    ownerName: j['ownerName'] as String?,
+    participantCount: _intOr0(j['participantCount']),
+    joined: j['joined'] as bool? ?? false,
+    scoringRule: j['scoringRule'] as String?,
+    graceEndsAt: _utcOrNull(j['graceEndsAt']),
+    cancelReason: j['cancelReason'] as String?,
+    winnerName: j['winnerName'] as String?,
+  );
+}
+
+/// The signed-in Participant's own Submission and its latest counts.
+class ChallengeSubmission {
+  final String publicId;
+  final String? challengePublicId;
+  final String? url;
+  final DateTime? submittedAt;
+  final int currentViews;
+  final int currentLikes;
+
+  /// False until the first metrics snapshot is stored.
+  final bool hasSnapshot;
+
+  /// The video was deleted or made private.
+  final bool unavailable;
+
+  /// Today's collection could not read the metrics.
+  final bool metricsUnavailable;
+  final String? failureReason;
+  final bool disqualified;
+  final String? disqualifyReason;
+
+  /// Current position in the ranking, or the final rank once completed.
+  final int? rank;
+
+  const ChallengeSubmission({
+    required this.publicId,
+    this.challengePublicId,
+    this.url,
+    this.submittedAt,
+    this.currentViews = 0,
+    this.currentLikes = 0,
+    this.hasSnapshot = false,
+    this.unavailable = false,
+    this.metricsUnavailable = false,
+    this.failureReason,
+    this.disqualified = false,
+    this.disqualifyReason,
+    this.rank,
+  });
+
+  factory ChallengeSubmission.fromJson(Map<String, dynamic> j) =>
+      ChallengeSubmission(
+        publicId: (j['publicId'] ?? '').toString(),
+        challengePublicId: j['challengePublicId'] as String?,
+        url: j['url'] as String?,
+        submittedAt: _utcOrNull(j['submittedAt']),
+        currentViews: _intOr0(j['currentViews']),
+        currentLikes: _intOr0(j['currentLikes']),
+        hasSnapshot: j['hasSnapshot'] as bool? ?? false,
+        unavailable: j['unavailable'] as bool? ?? false,
+        metricsUnavailable: j['metricsUnavailable'] as bool? ?? false,
+        failureReason: j['failureReason'] as String?,
+        disqualified: j['disqualified'] as bool? ?? false,
+        disqualifyReason: j['disqualifyReason'] as String?,
+        rank: (j['rank'] as num?)?.toInt(),
+      );
+}
+
+/// One row of a ranking or a Daily_Report. The change fields are set only in
+/// Daily_Report rows (current minus previous-day count).
+class RankingRow {
+  final int rank;
+  final String? submissionPublicId;
+  final String? participantName;
+  final String? url;
+  final int views;
+  final int likes;
+  final int? viewsChange;
+  final int? likesChange;
+  final bool metricsUnavailable;
+  final bool disqualified;
+  final bool winner;
+
+  const RankingRow({
+    this.rank = 0,
+    this.submissionPublicId,
+    this.participantName,
+    this.url,
+    this.views = 0,
+    this.likes = 0,
+    this.viewsChange,
+    this.likesChange,
+    this.metricsUnavailable = false,
+    this.disqualified = false,
+    this.winner = false,
+  });
+
+  factory RankingRow.fromJson(Map<String, dynamic> j) => RankingRow(
+    rank: _intOr0(j['rank']),
+    submissionPublicId: j['submissionPublicId'] as String?,
+    participantName: j['participantName'] as String?,
+    url: j['url'] as String?,
+    views: _intOr0(j['views']),
+    likes: _intOr0(j['likes']),
+    viewsChange: (j['viewsChange'] as num?)?.toInt(),
+    likesChange: (j['likesChange'] as num?)?.toInt(),
+    metricsUnavailable: j['metricsUnavailable'] as bool? ?? false,
+    disqualified: j['disqualified'] as bool? ?? false,
+    winner: j['winner'] as bool? ?? false,
+  );
+}
+
+/// Reads ranking rows from a ranking or results response: a plain list, or an
+/// object that holds the rows under `rows`, `ranking`, `finalRanking` or
+/// `content`.
+List<RankingRow> rankingRowsFromJson(dynamic data) {
+  List? list;
+  if (data is List) {
+    list = data;
+  } else if (data is Map) {
+    for (final k in const ['rows', 'ranking', 'finalRanking', 'content']) {
+      if (data[k] is List) {
+        list = data[k] as List;
+        break;
+      }
+    }
+  }
+  return (list ?? const [])
+      .whereType<Map>()
+      .map((e) => RankingRow.fromJson(Map<String, dynamic>.from(e)))
+      .toList();
+}
+
+/// Final results of a COMPLETED challenge (GET /results/{id}).
+class ChallengeResults {
+  /// Null when no Winner was selected.
+  final String? winnerName;
+  final List<RankingRow> rows;
+
+  const ChallengeResults({this.winnerName, this.rows = const []});
+
+  /// Accepts a plain list of rows or an object with `winnerName` and rows.
+  /// Falls back to the row flagged `winner` when no name is sent.
+  factory ChallengeResults.fromJson(dynamic data) {
+    final rows = rankingRowsFromJson(data);
+    String? name;
+    if (data is Map) {
+      final w = data['winnerName'];
+      if (w is String && w.trim().isNotEmpty) name = w;
+    }
+    if (name == null) {
+      for (final r in rows) {
+        if (r.winner) {
+          name = r.participantName;
+          break;
+        }
+      }
+    }
+    return ChallengeResults(winnerName: name, rows: rows);
+  }
+}
+
+/// One stored Daily_Report for a challenge and EAT calendar date.
+class DailyReport {
+  final String? challengePublicId;
+
+  /// EAT calendar date as sent by the backend (`YYYY-MM-DD`).
+  final String? reportDate;
+  final DateTime? createdAt;
+  final List<RankingRow> rows;
+
+  const DailyReport({
+    this.challengePublicId,
+    this.reportDate,
+    this.createdAt,
+    this.rows = const [],
+  });
+
+  /// True when no Submissions were posted by the report date.
+  bool get isEmpty => rows.isEmpty;
+
+  factory DailyReport.fromJson(Map<String, dynamic> j) => DailyReport(
+    challengePublicId: j['challengePublicId'] as String?,
+    reportDate: j['reportDate']?.toString(),
+    createdAt: _utcOrNull(j['createdAt']),
+    rows:
+        (j['rows'] as List?)
+            ?.whereType<Map>()
+            .map((e) => RankingRow.fromJson(Map<String, dynamic>.from(e)))
+            .toList() ??
+        const [],
+  );
+}
+
+/// Whether the signed-in user has connected a TikTok account
+/// (GET /user/tiktok/secure/status).
+class TikTokStatus {
+  final bool connected;
+  final String? displayName;
+
+  const TikTokStatus({this.connected = false, this.displayName});
+
+  factory TikTokStatus.fromJson(Map<String, dynamic> j) => TikTokStatus(
+    connected: j['connected'] as bool? ?? false,
+    displayName: j['displayName'] as String?,
+  );
+}

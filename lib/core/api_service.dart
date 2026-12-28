@@ -5,8 +5,12 @@ import 'session_token.dart';
 import 'session_credentials.dart';
 
 class ApiService {
-  static const String baseUrl =
-      'https://tikaddis-app-w6zbh.ondigitalocean.app'; // hosted backend
+  /// Hosted backend by default. For a local test build, pass another address:
+  /// `flutter run --dart-define=API_URL=https://xxxx.trycloudflare.com`
+  static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'https://tikaddis-app-w6zbh.ondigitalocean.app',
+  );
   late final Dio _dio;
   final Future<void> Function()? onSessionExpired;
   final void Function(Map<String, dynamic>)? onSessionRenewed;
@@ -25,6 +29,8 @@ class ApiService {
         baseUrl: baseUrl,
         headers: {'Content-Type': 'application/json'},
         connectTimeout: const Duration(seconds: 15),
+        // Fail slow responses so screens can show an error with Retry.
+        receiveTimeout: const Duration(seconds: 30),
       ),
     );
     _dio.interceptors.add(
@@ -395,6 +401,52 @@ class ApiService {
       queryParameters: query,
     );
   }
+
+  // Challenges. The backend identifies the caller from the JWT, so these
+  // calls never send `pid` or `userPublicId` headers.
+  static const String _challenges = '/user/challenge/secure';
+
+  /// UPCOMING and ACTIVE challenges, earliest start first (size at most 20).
+  Future<Response> getOpenChallenges({int page = 0, int size = 20}) => _dio.get(
+    '$_challenges/list-open',
+    queryParameters: {'page': page, 'size': size},
+  );
+
+  Future<Response> getChallenge(String challengeId) => _dio.get(
+    '$_challenges/get-challenge/${Uri.encodeComponent(challengeId)}',
+  );
+
+  Future<Response> getMyChallengeSubmission(String challengeId) => _dio.get(
+    '$_challenges/my-submission/${Uri.encodeComponent(challengeId)}',
+  );
+
+  Future<Response> getChallengeRanking(String challengeId) =>
+      _dio.get('$_challenges/ranking/${Uri.encodeComponent(challengeId)}');
+
+  Future<Response> joinChallenge(String challengeId) => _dio.post(
+    '$_challenges/join-challenge/${Uri.encodeComponent(challengeId)}',
+    data: const <String, dynamic>{},
+  );
+
+  /// Creates or replaces the caller's Submission link.
+  Future<Response> submitChallengeLink(String challengeId, String url) =>
+      _dio.post(
+        '$_challenges/submit-link/${Uri.encodeComponent(challengeId)}',
+        data: {'url': url},
+      );
+
+  /// Winner and final ranking of a COMPLETED challenge.
+  Future<Response> getChallengeResults(String challengeId) =>
+      _dio.get('$_challenges/results/${Uri.encodeComponent(challengeId)}');
+
+  Future<Response> getTikTokStatus() => _dio.get('/user/tiktok/secure/status');
+
+  /// TikTok authorize URL, as a plain string or `{url}`.
+  Future<Response> getTikTokConnectUrl() =>
+      _dio.get('/user/tiktok/secure/connect-url');
+
+  Future<Response> disconnectTikTok() =>
+      _dio.delete('/user/tiktok/secure/disconnect');
 
   // Categories
   Future<Response> getCategories() =>

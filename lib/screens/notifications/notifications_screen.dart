@@ -213,6 +213,7 @@ class NotificationsScreen extends ConsumerWidget {
                             Icon(switch (item.category) {
                               'PROMOTIONS' => Icons.campaign_outlined,
                               'CHANNELS' => Icons.storefront_outlined,
+                              'CHALLENGES' => Icons.emoji_events_outlined,
                               _ => Icons.person_outline,
                             }, color: AppColors.primary),
                             const SizedBox(width: 12),
@@ -369,6 +370,14 @@ class _PreferencesSheet extends ConsumerWidget {
                 onChanged: state.busy
                     ? null
                     : (v) => _save(context, ref, p.copyWith(accountAlerts: v)),
+              ),
+              SwitchListTile(
+                title: const Text('Challenges'),
+                value: p.challengeAlerts,
+                onChanged: state.busy
+                    ? null
+                    : (v) =>
+                          _save(context, ref, p.copyWith(challengeAlerts: v)),
               ),
               const SizedBox(height: 8),
               const Text(

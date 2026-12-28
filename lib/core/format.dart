@@ -28,6 +28,19 @@ class Fmt {
   static String date(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+  /// East Africa Time offset. Africa/Addis_Ababa is UTC+3 all year with no
+  /// daylight saving, so no time zone database is needed.
+  static const eatOffset = Duration(hours: 3);
+
+  /// Formats an instant in East Africa Time as `YYYY-MM-DD HH:mm`,
+  /// regardless of the device time zone.
+  static String eatDateTime(DateTime instant) {
+    final t = instant.toUtc().add(eatOffset);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${t.year.toString().padLeft(4, '0')}-${two(t.month)}-${two(t.day)} '
+        '${two(t.hour)}:${two(t.minute)}';
+  }
+
   /// Brand color per platform (used to theme the channel detail header).
   static Color platformColor(AccountType? t) {
     switch (t) {

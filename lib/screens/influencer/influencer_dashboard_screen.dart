@@ -81,6 +81,10 @@ class InfluencerDashboardScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: _ChallengesEntryCard(),
+          ),
           Expanded(
             child: accounts.when(
               loading: () => const _ChannelsSkeleton(),
@@ -157,6 +161,56 @@ class InfluencerDashboardScreen extends ConsumerWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Entry point to the TikTok challenges list.
+class _ChallengesEntryCard extends StatelessWidget {
+  const _ChallengesEntryCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFEAF3FF),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => context.push('/challenges'),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.emoji_events_outlined, color: AppColors.primary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'TikTok challenges',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Join a challenge and compete for the prize.',
+                      style: TextStyle(
+                        color: AppColors.neutral600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: AppColors.primary),
+            ],
+          ),
+        ),
       ),
     );
   }

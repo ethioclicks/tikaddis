@@ -34,6 +34,7 @@ Map<String, dynamic> item(
 class _NotificationsApi extends ApiService {
   final rows = <Map<String, dynamic>>[];
   NotificationSettings settings = const NotificationSettings();
+  Map<String, dynamic>? lastSaved;
   final streams = <StreamController<Uint8List>>[];
   int revision = 0;
   int listCalls = 0;
@@ -126,6 +127,7 @@ class _NotificationsApi extends ApiService {
   Future<Response> saveNotificationPreferences(
     Map<String, dynamic> preferences,
   ) async {
+    lastSaved = preferences;
     settings = NotificationSettings.fromJson(preferences);
     revision++;
     return response(preferences);
@@ -196,6 +198,84 @@ void main() {
       );
     },
   );
+  test(
+    'Challenge notifications open the encoded challenge route and ignore payload URLs',
+    () {
+      Map<String, dynamic> challenge(String? id) => {
+        ...item(10, category: 'CHALLENGES', resource: 'CHALLENGE'),
+        'resourceId': id,
+      };
+      for (final influencer in [true, false]) {
+        expect(
+          notificationRoute(
+            InboxNotification.fromJson(challenge('ch-1')),
+            isAdmin: false,
+            isInfluencer: influencer,
+          ),
+          '/challenge/ch-1',
+        );
+      }
+      expect(
+        notificationRoute(
+          InboxNotification.fromJson(challenge('a/b?x=1#y')),
+          isAdmin: false,
+          isInfluencer: true,
+        ),
+        '/challenge/a%2Fb%3Fx%3D1%23y',
+      );
+      final url = notificationRoute(
+        InboxNotification.fromJson(challenge('https://evil.example/x')),
+        isAdmin: false,
+        isInfluencer: true,
+      )!;
+      expect(url.startsWith('/challenge/'), true);
+      expect(Uri.parse(url).pathSegments.length, 2);
+      expect(Uri.parse(url).host, isEmpty);
+      for (final id in [null, '']) {
+        expect(
+          notificationRoute(
+            InboxNotification.fromJson(challenge(id)),
+            isAdmin: false,
+            isInfluencer: true,
+          ),
+          isNull,
+        );
+      }
+    },
+  );
+  test('Challenge alert preference defaults on and gates CHALLENGES alerts', () {
+    final legacy = NotificationSettings.fromJson({
+      'liveAlerts': true,
+      'promotionAlerts': true,
+      'channelAlerts': true,
+      'accountAlerts': true,
+    });
+    expect(legacy.challengeAlerts, true);
+    expect(legacy.allows('CHALLENGES'), true);
+    final off = legacy.copyWith(challengeAlerts: false);
+    expect(off.allows('CHALLENGES'), false);
+    expect(off.allows('PROMOTIONS'), true);
+    expect(off.toJson()['challengeAlerts'], false);
+    expect(
+      const NotificationSettings(liveAlerts: false).allows('CHALLENGES'),
+      false,
+    );
+    expect(
+      NotificationSettings.fromJson({'challengeAlerts': false}).challengeAlerts,
+      false,
+    );
+  });
+  test('Saving preferences sends challengeAlerts', () async {
+    final api = _NotificationsApi();
+    final controller = NotificationInboxController(api);
+    addTearDown(controller.dispose);
+    await controller.refresh();
+    await controller.saveSettings(
+      const NotificationSettings(challengeAlerts: false),
+    );
+    expect(api.lastSaved?['challengeAlerts'], false);
+    expect(controller.state.preferences.challengeAlerts, false);
+  });
   test(
     'Read, unread, archive and preferences reflect saved server state',
     () async {
@@ -396,6 +476,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(api.settings.liveAlerts, false);
+      final challengeSwitch = find.widgetWithText(
+        SwitchListTile,
+        'Challenges',
+      );
+      await tester.ensureVisible(challengeSwitch);
+      await tester.pumpAndSettle();
+      await tester.tap(challengeSwitch);
+      await tester.pumpAndSettle();
+      expect(api.lastSaved?['challengeAlerts'], false);
+      expect(api.settings.challengeAlerts, false);
     },
   );
 }

@@ -28,6 +28,8 @@ import '../screens/admin/admin_channel_options_screen.dart';
 import '../screens/profile/creator_profile_screen.dart';
 import '../screens/browse/creator_public_screen.dart';
 import '../screens/browse/creators_screen.dart';
+import '../screens/challenges/challenges_screen.dart';
+import '../screens/challenges/challenge_detail_screen.dart';
 import '../screens/admin/admin_overview_screen.dart';
 import '../screens/admin/admin_channels_screen.dart';
 import '../screens/admin/admin_promotions_screen.dart';
@@ -282,6 +284,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/channel/:accountId',
         builder: (context, state) =>
             ChannelDetailScreen(accountId: state.pathParameters['accountId']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/challenges',
+        builder: (context, state) => const ChallengesScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/challenge/:challengeId',
+        builder: (context, state) => ChallengeDetailScreen(
+          challengeId: state.pathParameters['challengeId']!,
+        ),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,
